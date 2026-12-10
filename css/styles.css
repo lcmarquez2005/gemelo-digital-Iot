@@ -1,0 +1,241 @@
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #090d16;
+  color: #e2e8f0;
+}
+
+.btn-stop-priority {
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+  letter-spacing: 0.02em;
+}
+
+:focus-visible {
+  outline: 2px solid #38bdf8 !important;
+  outline-offset: 2px;
+}
+
+/* Visor 3D del Gemelo Digital */
+.twin-stage-wrapper {
+  min-height: 360px;
+  height: 56vh;
+  max-height: 620px;
+  border-radius: 0.65rem;
+  overflow: hidden;
+  border: 1px solid #334155;
+  background: #0b1120;
+}
+
+.twin-viewport {
+  width: 100%;
+  height: 100%;
+}
+
+.twin-loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 17, 32, 0.88);
+  z-index: 5;
+  font-size: 0.9rem;
+}
+
+.twin-loading-overlay.is-hidden {
+  display: none;
+}
+
+.twin-hud-top-left {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.twin-hud-bottom-left {
+  position: absolute;
+  bottom: 0.55rem;
+  left: 0.6rem;
+  right: 0.6rem;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 0.4rem;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.73rem;
+  color: #cbd5e1;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.hud-pill {
+  display: inline-block;
+  width: fit-content;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.74rem;
+  color: #e2e8f0;
+}
+
+.hud-pill-accent {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+
+/* Joystick virtual táctil */
+.joystick-base {
+  position: relative;
+  width: 138px;
+  height: 138px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #1e293b 0%, #0f172a 75%);
+  border: 3px solid #475569;
+  box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.7);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.joystick-crosshair-h {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 50%;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.25);
+  pointer-events: none;
+}
+
+.joystick-crosshair-v {
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  left: 50%;
+  width: 1px;
+  background: rgba(148, 163, 184, 0.25);
+  pointer-events: none;
+}
+
+.joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 35%, #f59e0b, #b45309);
+  border: 2px solid #fde68a;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+/* Cruceta brazo/torreta */
+.dpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(44px, 52px));
+  grid-template-rows: repeat(3, 42px);
+  gap: 0.25rem;
+  touch-action: none;
+  user-select: none;
+}
+
+.dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 0.72rem;
+}
+
+.dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+  font-size: 0.72rem;
+}
+
+.dpad-center {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+  font-size: 0.72rem;
+}
+
+.dpad-down {
+  grid-column: 2;
+  grid-row: 3;
+  font-size: 0.72rem;
+}
+
+.dpad-grid .btn.is-active {
+  background-color: #f59e0b;
+  color: #090d16;
+  border-color: #fde68a;
+}
+
+/* Visión por computadora */
+.cv-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid #334155;
+  background: #020617;
+}
+
+.cv-video,
+.cv-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+/* Onda de voz */
+.voice-waveform {
+  width: 100%;
+  height: 60px;
+  border-radius: 0.45rem;
+  border: 1px solid #334155;
+  background: #020617;
+}
+
+/* Consola de eventos */
+.console-log {
+  height: 165px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.76rem;
+  background: #020617;
+  border-radius: 0.45rem;
+  border: 1px solid #1e293b;
+  padding: 0.45rem;
+}
+
+.console-entry {
+  line-height: 1.35;
+  margin-bottom: 0.2rem;
+  word-break: break-word;
+}
+
+@media (max-width: 767.98px) {
+  .twin-stage-wrapper {
+    height: 44vh;
+    min-height: 290px;
+  }
+}

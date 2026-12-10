@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="es" data-bs-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>5.4 Gemelo Digital — CONTROL 3D Excavadora IoT</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="border-bottom border-secondary-subtle bg-body-tertiary py-2 px-3">
+      <div class="container-fluid px-lg-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <img src="./favicon.svg" alt="Icono Excavadora Gemelo Digital" width="32" height="32" />
+          <div>
+            <h1 class="h6 mb-0 fw-bold">5.4 Gemelo Digital — CONTROL Unificado 3D</h1>
+            <p class="small text-secondary mb-0">
+              Excavadora RC 1:64 (Three.js PBR) · Joystick + CV + Giroscopio + Voz IA · AWS EC2 &amp; WSS
+            </p>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-1 align-items-center" aria-label="Indicadores independientes del sistema">
+          <span id="badgeVehicle" class="badge text-bg-dark border border-secondary">Vehículo #1</span>
+          <span id="badgeMode" class="badge text-bg-info">Modo: DEMO</span>
+          <span id="badgeArm" class="badge text-bg-secondary">REAL: DESARMADO</span>
+          <span id="badgeSource" class="badge text-bg-primary">Fuente: MANUAL</span>
+          <span id="badgeApi" class="badge text-bg-secondary">API AWS: Sin comprobar</span>
+          <span id="badgeWss" class="badge text-bg-secondary">WSS: Desconectado</span>
+          <span id="badgeRds" class="badge text-bg-secondary">RDS: Sin verificar</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container-fluid px-lg-4 py-3">
+      <!-- Barra superior de Seguridad y STOP Prioritario -->
+      <section class="card mb-3 border-secondary-subtle" aria-label="Seguridad, modo de operación y parada de emergencia">
+        <div class="card-body py-2 px-3">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-4 col-xl-3 d-flex flex-wrap align-items-center gap-2">
+              <div class="btn-group btn-group-sm" role="group" aria-label="Selector DEMO o REAL">
+                <button id="btnModeDemo" type="button" class="btn btn-info fw-semibold active">
+                  DEMO (Local)
+                </button>
+                <button id="btnModeReal" type="button" class="btn btn-outline-warning fw-semibold">
+                  REAL (AWS WSS)
+                </button>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="toggleRealArm" disabled />
+                <label class="form-check-label small fw-semibold" for="toggleRealArm">
+                  Armar envío REAL
+                </label>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-4 col-xl-5 small text-secondary">
+              <span id="txtSafetyBanner">
+                <strong>DEMO activo:</strong> simulación local sin tráfico físico. Para pruebas REAL verifica parada física local, watchdog ESP32 y zona despejada.
+              </span>
+            </div>
+
+            <div class="col-12 col-md-4 col-xl-4 d-flex gap-2 justify-content-md-end">
+              <button id="btnCheckHealth" type="button" class="btn btn-outline-info btn-sm">
+                Comprobar AWS / WSS
+              </button>
+              <button
+                id="btnStop"
+                type="button"
+                class="btn btn-danger fw-bold px-3 btn-stop-priority flex-grow-1 flex-md-grow-0"
+                aria-label="Detener inmediatamente (Espacio o Escape)"
+              >
+                DETENER (STOP · Esc)
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="row g-3">
+        <!-- COLUMNA CENTRAL / PRINCIPAL: VISOR 3D DEL GEMELO DIGITAL -->
+        <section class="col-12 col-xl-7" aria-label="Visor tridimensional del gemelo digital">
+          <div class="card h-100 border-secondary-subtle">
+            <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="fw-semibold">Gemelo Digital 3D (Excavadora 1:64)</span>
+                <span id="badgeFps" class="badge text-bg-dark font-monospace">-- FPS</span>
+                <span id="badgeLatency" class="badge text-bg-dark font-monospace">Latencia WSS: -- ms</span>
+              </div>
+              <div class="d-flex flex-wrap gap-1">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Vistas equivalentes del modelo">
+                  <button type="button" class="btn btn-outline-secondary" data-view="iso" title="Vista 45°">45°</button>
+                  <button type="button" class="btn btn-outline-secondary" data-view="front" title="Vista frontal">Frente</button>
+                  <button type="button" class="btn btn-outline-secondary" data-view="back" title="Vista trasera">Atrás</button>
+                  <button type="button" class="btn btn-outline-secondary" data-view="left" title="Lateral izquierdo">Izq</button>
+                  <button type="button" class="btn btn-outline-secondary" data-view="right" title="Lateral derecho">Der</button>
+                  <button type="button" class="btn btn-outline-secondary" data-view="top" title="Vista superior">Arriba</button>
+                </div>
+                <button id="btnResetCamera" type="button" class="btn btn-outline-light btn-sm" title="Restablece solo la cámara visual">
+                  Reset vista
+                </button>
+                <button id="btnResetPose" type="button" class="btn btn-outline-secondary btn-sm" title="Restablece la pose visual local del modelo">
+                  Reset pose
+                </button>
+                <button id="btnExportGlb" type="button" class="btn btn-outline-info btn-sm" title="Exportar modelo jerárquico a .GLB">
+                  Exportar GLB
+                </button>
+                <button id="btnFullscreen" type="button" class="btn btn-outline-secondary btn-sm" title="Pantalla completa">
+                  Pantalla ⛶
+                </button>
+              </div>
+            </div>
+
+            <div class="card-body p-2 d-flex flex-column">
+              <div id="twinStageWrapper" class="twin-stage-wrapper position-relative flex-grow-1">
+                <div id="twinViewport" class="twin-viewport" aria-label="Escena 3D interactiva Three.js"></div>
+                <div id="twinLoading" class="twin-loading-overlay">
+                  <div class="spinner-border spinner-border-sm text-warning me-2" role="status"></div>
+                  <span>Cargando escena Three.js y geometría PBR...</span>
+                </div>
+                <div class="twin-hud-top-left">
+                  <div id="hudPoseStatus" class="hud-pill">Pose estimada (simulación local DEMO)</div>
+                  <div id="hudLastCmd" class="hud-pill hud-pill-accent">Último comando: DETENER (9)</div>
+                </div>
+                <div class="twin-hud-bottom-left font-monospace" id="hudTelemetry">
+                  x: 0.000 m · z: 0.000 m · rumbo: 0° · torreta: 0° · brazo: -39° · pala: +37° · LED: OFF
+                </div>
+              </div>
+
+              <!-- Trazabilidad independiente HTTP vs WSS -->
+              <div class="row g-2 mt-2 small">
+                <div class="col-12 col-md-4">
+                  <div class="p-2 rounded border border-secondary-subtle bg-dark h-100">
+                    <div class="text-secondary">Aceptación HTTP (REST):</div>
+                    <div id="txtHttpStatus" class="fw-semibold text-light mt-1">Modo DEMO: sin tráfico físico</div>
+                  </div>
+                </div>
+                <div class="col-12 col-md-4">
+                  <div class="p-2 rounded border border-secondary-subtle bg-dark h-100">
+                    <div class="text-secondary">Ejecución reportada WSS (EC2):</div>
+                    <div id="txtWssEvent" class="fw-semibold text-light mt-1">Sin eventos aún</div>
+                  </div>
+                </div>
+                <div class="col-12 col-md-4">
+                  <div class="p-2 rounded border border-secondary-subtle bg-dark h-100">
+                    <div class="text-secondary">Estado de Pose / Telemetría:</div>
+                    <div id="txtTelemetrySemantics" class="fw-semibold text-warning mt-1">Sin sensores físicos (pose estimada)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: 4 FUENTES DE CONTROL CENTRALIZADAS + CONSOLA -->
+        <section class="col-12 col-xl-5 d-flex flex-column gap-3" aria-label="Fuentes de control y consola">
+          <div class="card border-secondary-subtle">
+            <div class="card-header py-2">
+              <ul class="nav nav-pills nav-fill gap-1" id="sourceTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active py-1 px-2 small fw-semibold" data-source="MANUAL" type="button">
+                    1. Manual
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link py-1 px-2 small fw-semibold" data-source="CV" type="button">
+                    2. Gestos CV
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link py-1 px-2 small fw-semibold" data-source="SENSORES" type="button">
+                    3. Giroscopio
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link py-1 px-2 small fw-semibold" data-source="VOZ_IA" type="button">
+                    4. Voz IA
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div class="card-body">
+              <!-- PANEL 1: MANUAL (Joystick + Cruceta + Auxiliares + DEMO/Articulaciones) -->
+              <div id="panel-MANUAL" class="source-panel">
+                <div class="row g-3 align-items-center mb-3">
+                  <div class="col-6 d-flex flex-column align-items-center">
+                    <span class="small text-secondary mb-1 fw-semibold">Orugas (WASD / Flechas)</span>
+                    <div id="joystickBase" class="joystick-base" aria-label="Joystick virtual de orugas">
+                      <div class="joystick-crosshair-h"></div>
+                      <div class="joystick-crosshair-v"></div>
+                      <div id="joystickKnob" class="joystick-knob"></div>
+                    </div>
+                  </div>
+
+                  <div class="col-6 d-flex flex-column align-items-center">
+                    <span class="small text-secondary mb-1 fw-semibold">Brazo y Torreta (IJKL)</span>
+                    <div class="dpad-grid">
+                      <button type="button" class="btn btn-outline-warning btn-sm dpad-up" data-codigo="5" data-nombre="SUBIR_BRAZO">
+                        ▲ Subir
+                      </button>
+                      <button type="button" class="btn btn-outline-info btn-sm dpad-left" data-codigo="8" data-nombre="CERRAR_PALA">
+                        ↺ Izq
+                      </button>
+                      <button type="button" class="btn btn-danger btn-sm dpad-center" data-codigo="9" data-nombre="DETENER" data-hold="false">
+                        STOP
+                      </button>
+                      <button type="button" class="btn btn-outline-info btn-sm dpad-right" data-codigo="7" data-nombre="ABRIR_PALA">
+                        Der ↻
+                      </button>
+                      <button type="button" class="btn btn-outline-warning btn-sm dpad-down" data-codigo="6" data-nombre="BAJAR_BRAZO">
+                        ▼ Bajar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <button type="button" class="btn btn-outline-light btn-sm flex-fill aux-cmd-btn" data-codigo="10" data-nombre="ENCENDER">
+                    ⚡ Encender (10)
+                  </button>
+                  <button type="button" class="btn btn-outline-light btn-sm flex-fill aux-cmd-btn" data-codigo="11" data-nombre="TOGGLE_MUSIC">
+                    🎵 Música (11)
+                  </button>
+                  <button type="button" class="btn btn-outline-success btn-sm flex-fill aux-cmd-btn" data-codigo="12" data-nombre="TOGGLE_LIGHT">
+                    💡 Luces LED (12)
+                  </button>
+                </div>
+
+                <!-- Rutina DEMO local y prueba individual de articulaciones -->
+                <div class="border-top border-secondary-subtle pt-2">
+                  <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
+                    <span class="small fw-semibold text-info">Banco DEMO local (rutina y articulaciones)</span>
+                    <div class="btn-group btn-group-sm">
+                      <button id="btnStartLocalDemo" type="button" class="btn btn-outline-info">▶ Rutina DEMO local</button>
+                      <button id="btnStopLocalDemo" type="button" class="btn btn-outline-secondary">■ Detener DEMO</button>
+                    </div>
+                  </div>
+                  <div class="row g-2 small">
+                    <div class="col-6">
+                      <label for="sliderTurret" class="form-label mb-0">Torreta (°)</label>
+                      <input id="sliderTurret" type="range" class="form-range" min="-180" max="180" step="1" value="0" />
+                    </div>
+                    <div class="col-6">
+                      <label for="sliderBoom" class="form-label mb-0">Brazo principal (°)</label>
+                      <input id="sliderBoom" type="range" class="form-range" min="-60" max="12" step="1" value="-39" />
+                    </div>
+                    <div class="col-6">
+                      <label for="sliderStick" class="form-label mb-0">Brazo secundario (°)</label>
+                      <input id="sliderStick" type="range" class="form-range" min="26" max="117" step="1" value="73" />
+                    </div>
+                    <div class="col-6">
+                      <label for="sliderBucket" class="form-label mb-0">Cucharón (°)</label>
+                      <input id="sliderBucket" type="range" class="form-range" min="-20" max="88" step="1" value="37" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANEL 2: VISIÓN POR COMPUTADORA (5.1) -->
+              <div id="panel-CV" class="source-panel d-none">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                  <button id="btnCvStart" type="button" class="btn btn-primary btn-sm flex-fill">Iniciar cámara</button>
+                  <button id="btnCvStop" type="button" class="btn btn-outline-secondary btn-sm" disabled>Cerrar cámara</button>
+                  <button id="btnCvCalibrate" type="button" class="btn btn-outline-info btn-sm" disabled>Calibrar neutral</button>
+                </div>
+                <div class="cv-stage mb-2">
+                  <video id="cvVideo" class="cv-video" playsinline muted></video>
+                  <canvas id="cvCanvas" class="cv-canvas"></canvas>
+                </div>
+                <div id="cvStatusBox" class="small text-secondary">
+                  Cámara detenida. MediaPipe procesa 21 puntos localmente sin enviar video a la nube.
+                </div>
+              </div>
+
+              <!-- PANEL 3: GIROSCOPIO Y ACELERÓMETRO (5.2) -->
+              <div id="panel-SENSORES" class="source-panel d-none">
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                  <button id="btnSensorsEnable" type="button" class="btn btn-primary btn-sm flex-fill">Activar sensores (HTTPS)</button>
+                  <button id="btnSensorsCalibrate" type="button" class="btn btn-outline-info btn-sm">Calibrar neutral</button>
+                  <button id="btnSensorsHold" type="button" class="btn btn-warning btn-sm fw-semibold">Mantener para mover</button>
+                </div>
+                <div id="sensorReadout" class="small font-monospace p-2 rounded bg-dark border border-secondary-subtle mb-2">
+                  α: 0.0° · β: 0.0° · γ: 0.0° · sacudida Z: 0.0 m/s²
+                </div>
+                <div class="border-top border-secondary-subtle pt-2">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-semibold text-secondary">Simulador local en escritorio</span>
+                    <div class="btn-group btn-group-sm">
+                      <button id="btnSimShakeUp" type="button" class="btn btn-outline-warning">Sacudir ↑</button>
+                      <button id="btnSimShakeDown" type="button" class="btn btn-outline-warning">Sacudir ↓</button>
+                      <button id="btnSimReset" type="button" class="btn btn-outline-secondary">Centro</button>
+                    </div>
+                  </div>
+                  <div class="row g-2 small">
+                    <div class="col-4">
+                      <label for="simBeta" class="form-label mb-0">β Inclinación</label>
+                      <input id="simBeta" type="range" class="form-range" min="-45" max="45" value="0" />
+                    </div>
+                    <div class="col-4">
+                      <label for="simGamma" class="form-label mb-0">γ Giro lateral</label>
+                      <input id="simGamma" type="range" class="form-range" min="-45" max="45" value="0" />
+                    </div>
+                    <div class="col-4">
+                      <label for="simAlpha" class="form-label mb-0">α Torreta</label>
+                      <input id="simAlpha" type="range" class="form-range" min="-60" max="60" value="0" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANEL 4: IA POR VOZ (5.3) -->
+              <div id="panel-VOZ_IA" class="source-panel d-none">
+                <div class="row g-2 mb-2">
+                  <div class="col-7">
+                    <select id="selectVoiceProvider" class="form-select form-select-sm" aria-label="Proveedor de IA">
+                      <option value="gemini" selected>Gemini (Multimodal directo)</option>
+                      <option value="groq">Groq (Whisper + Chat JSON)</option>
+                    </select>
+                  </div>
+                  <div class="col-5 text-end small text-secondary align-self-center" id="voiceTimer">0.0 s / 8.0 s</div>
+                </div>
+
+                <canvas id="voiceWaveform" class="voice-waveform mb-2" width="480" height="60" aria-label="Onda de audio"></canvas>
+
+                <div class="d-flex gap-2 mb-2">
+                  <button id="btnVoiceRecord" type="button" class="btn btn-primary btn-sm flex-fill">Grabar voz</button>
+                  <button id="btnVoiceFinish" type="button" class="btn btn-success btn-sm" disabled>Finalizar</button>
+                  <button id="btnVoiceCancel" type="button" class="btn btn-outline-secondary btn-sm" disabled>Cancelar</button>
+                </div>
+
+                <div class="input-group input-group-sm mb-2">
+                  <input id="inputVoiceText" type="text" class="form-control" maxlength="200" placeholder="Texto respaldo: ej. sube el brazo" />
+                  <button id="btnVoiceSendText" type="button" class="btn btn-outline-light">Interpretar</button>
+                </div>
+
+                <div class="p-2 rounded border border-secondary-subtle bg-dark small">
+                  <div class="text-secondary">Propuesta IA (requiere confirmación explícita):</div>
+                  <div id="txtVoiceTranscript" class="fw-semibold text-light mt-1">—</div>
+                  <div id="txtVoiceProposal" class="fw-bold text-info">Sin propuesta pendiente</div>
+                  <div class="d-flex gap-2 mt-2">
+                    <button id="btnVoiceConfirm" type="button" class="btn btn-warning btn-sm flex-fill fw-semibold" disabled>
+                      Confirmar y ejecutar
+                    </button>
+                    <button id="btnVoiceDiscard" type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                      Descartar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Consola de Eventos -->
+          <div class="card border-secondary-subtle flex-grow-1">
+            <div class="card-header d-flex justify-content-between align-items-center py-2">
+              <span class="fw-semibold small">Consola de Eventos (con hora)</span>
+              <button id="btnClearConsole" type="button" class="btn btn-outline-secondary btn-sm py-0">Limpiar</button>
+            </div>
+            <div class="card-body p-2">
+              <div id="consoleLog" class="console-log" role="log" aria-live="polite"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Configuración de Red / Endpoints / Auth -->
+      <section class="card mt-3 border-secondary-subtle" aria-label="Configuración de red y tokens">
+        <div class="card-header d-flex justify-content-between align-items-center py-2">
+          <span class="fw-semibold small">Configuración de Endpoints (AWS EC2 HTTPS / WSS / Servicio Auxiliar IA)</span>
+          <button
+            class="btn btn-outline-secondary btn-sm py-0"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#collapseSettings"
+          >
+            Mostrar / Ocultar
+          </button>
+        </div>
+        <div id="collapseSettings" class="collapse">
+          <div class="card-body">
+            <form id="settingsForm" class="row g-2">
+              <div class="col-12 col-md-4">
+                <label for="cfgApiUrl" class="form-label small mb-1">API REST (21 APIs EC2)</label>
+                <input id="cfgApiUrl" type="text" class="form-control form-control-sm" />
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="cfgWsUrl" class="form-label small mb-1">WebSocket (WSS EC2)</label>
+                <input id="cfgWsUrl" type="text" class="form-control form-control-sm" />
+              </div>
+              <div class="col-12 col-md-4">
+                <label for="cfgVoiceUrl" class="form-label small mb-1">Servicio Auxiliar IA</label>
+                <input id="cfgVoiceUrl" type="text" class="form-control form-control-sm" />
+              </div>
+              <div class="col-6 col-md-2">
+                <label for="cfgVehicleId" class="form-label small mb-1">Vehículo ID</label>
+                <input id="cfgVehicleId" type="number" min="1" class="form-control form-control-sm" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="cfgAuthToken" class="form-label small mb-1">JWT Bearer (solo memoria)</label>
+                <input id="cfgAuthToken" type="password" class="form-control form-control-sm" autocomplete="off" />
+              </div>
+              <div class="col-6 col-md-3">
+                <label for="cfgGuestToken" class="form-label small mb-1">Guest Token (solo memoria)</label>
+                <input id="cfgGuestToken" type="password" class="form-control form-control-sm" autocomplete="off" />
+              </div>
+              <div class="col-6 col-md-4">
+                <label for="cfgVoiceToken" class="form-label small mb-1">Token Voz (solo memoria)</label>
+                <input id="cfgVoiceToken" type="password" class="form-control form-control-sm" autocomplete="off" />
+              </div>
+              <div class="col-12 d-flex gap-2 mt-2">
+                <button type="submit" class="btn btn-primary btn-sm">Guardar y reconectar</button>
+                <button id="btnResetSettings" type="button" class="btn btn-outline-secondary btn-sm">Restaurar por defecto</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="container-fluid px-lg-4 py-3 border-top border-secondary-subtle text-center small text-secondary">
+      Práctica 5.4 Gemelo Digital · Luis Carlos Márquez Strociak · TecNM Campus Pachuca · 2026
+    </footer>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

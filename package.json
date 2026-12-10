@@ -1,0 +1,13 @@
+{
+  "name": "practica-5-4-gemelo-digital",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Práctica 5.4 — Gemelo digital 3D articulado de excavadora IoT en Three.js con joystick, visión por computadora, giroscopio, voz IA, REST y WSS.",
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "test": "node --test tests/*.test.js"
+  },
+  "author": "Luis Carlos Márquez Strociak",
+  "license": "MIT"
+}

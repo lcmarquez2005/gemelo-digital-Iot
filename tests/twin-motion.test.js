@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { KINEMATIC_LIMITS, TwinMotionController } from '../js/twin-motion.js';
+
+test('Cinemática diferencial de orugas: avanzar, retroceder y girar según v=(vR+vL)/2 y omega=(vR-vL)/L', () => {
+  const ctrl = new TwinMotionController();
+
+  ctrl.applyCommand({ codigo: 1, durationMs: 1000, nowMs: 0 });
+  ctrl.step(0.05, 50);
+  assert.ok(ctrl.pose.z > 0, 'AVANZAR debe incrementar +Z');
+  assert.equal(ctrl.pose.heading, 0);
+  assert.equal(ctrl.pose.trackLeftOffset, ctrl.pose.trackRightOffset);
+
+  const zAfterForward = ctrl.pose.z;
+  ctrl.applyCommand({ codigo: 2, durationMs: 1000, nowMs: 100 });
+  ctrl.step(0.05, 150);
+  assert.ok(ctrl.pose.z < zAfterForward, 'RETROCEDER debe disminuir Z');
+
+  ctrl.applyCommand({ codigo: 3, durationMs: 1000, nowMs: 200 });
+  ctrl.step(0.05, 250);
+  assert.ok(ctrl.pose.heading > 0, 'GIRAR_IZQUIERDA debe rotar heading positivo');
+  assert.ok(ctrl.pose.trackLeftOffset < ctrl.pose.trackRightOffset);
+
+  const hAfterLeft = ctrl.pose.heading;
+  ctrl.applyCommand({ codigo: 4, durationMs: 1000, nowMs: 300 });
+  ctrl.step(0.05, 350);
+  assert.ok(ctrl.pose.heading < hAfterLeft, 'GIRAR_DERECHA debe rotar heading negativo');
+});
+
+test('Delta-time se acota tras pausas y movimiento vence al expirar duración sin esperar STOP', () => {
+  const ctrl = new TwinMotionController();
+  ctrl.applyCommand({ codigo: 1, durationMs: 500, nowMs: 0 });
+
+  // Simular salto de 5 segundos en delta: debe acotarse a maxDeltaS (0.05s)
+  ctrl.step(5.0, 100);
+  assert.ok(ctrl.pose.z < 0.01, `Delta no se acotó correctamente: z=${ctrl.pose.z}`);
+
+  // Avanzar más allá del plazo (500ms) -> debe auto-detenerse
+  const snap = ctrl.step(0.04, 600);
+  assert.equal(snap.motion.active, false);
+  assert.equal(snap.motion.codigo, 9);
+});
+
+test('Límites angulares y tope contra el suelo (y >= 0) impiden interpenetración', () => {
+  const ctrl = new TwinMotionController();
+
+  // Intentar bajar brazo más allá del límite o suelo
+  ctrl.applyCommand({ codigo: 6, durationMs: 4000, nowMs: 0 });
+  for (let t = 50; t <= 3500; t += 50) {
+    ctrl.step(0.05, t);
+  }
+  const snap = ctrl.getPoseSnapshot();
+  assert.ok(snap.boomX <= KINEMATIC_LIMITS.boomX.max);
+  assert.ok(snap.kinematics.minBucketY >= KINEMATIC_LIMITS.floorMinYM - 0.002);
+
+  // Prueba individual de cada articulación
+  assert.equal(ctrl.setJointAngle('turretY', Math.PI / 2), true);
+  assert.equal(ctrl.setJointAngle('boomX', -99), true);
+  assert.equal(ctrl.pose.boomX, KINEMATIC_LIMITS.boomX.min);
+  assert.equal(ctrl.setJointAngle('stickX', 99), true);
+  assert.equal(ctrl.pose.stickX, KINEMATIC_LIMITS.stickX.max);
+  assert.equal(ctrl.setJointAngle('bucketX', -99), true);
+  assert.equal(ctrl.pose.bucketX, KINEMATIC_LIMITS.bucketX.min);
+});
+
+test('Auxiliares (10, 11, 12), DETENER (9) y resetVisualPose funcionan correctamente', () => {
+  const ctrl = new TwinMotionController();
+  ctrl.applyCommand({ codigo: 12, nowMs: 0 });
+  assert.equal(ctrl.pose.lightOn, true);
+  ctrl.applyCommand({ codigo: 11, nowMs: 10 });
+  assert.equal(ctrl.pose.musicOn, true);
+  ctrl.applyCommand({ codigo: 10, nowMs: 20 });
+  assert.equal(ctrl.pose.powerOn, false);
+
+  ctrl.applyCommand({ codigo: 5, durationMs: 1000, nowMs: 30 });
+  ctrl.step(0.05, 80);
+  ctrl.applyCommand({ codigo: 9, nowMs: 90 });
+  assert.equal(ctrl.motion.active, false);
+
+  ctrl.resetVisualPose();
+  assert.equal(ctrl.pose.x, 0);
+  assert.equal(ctrl.pose.boomX, KINEMATIC_LIMITS.boomX.initial);
+});
