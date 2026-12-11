@@ -367,6 +367,7 @@ function processCvFrame(nowMs) {
       arbiter.submitFromSource(CONTROL_SOURCES.CV, {
         codigo: evaluation.codigo,
         nombre: evaluation.commandName,
+        continuous: true,
       });
       cvStatusBox.textContent = `Gesto confirmado: ${evaluation.commandName} (${evaluation.codigo})`;
     }
@@ -505,6 +506,7 @@ function handleSensorReading(reading) {
     arbiter.submitFromSource(CONTROL_SOURCES.SENSORES, {
       codigo: candidateCode,
       nombre: evalOrient.commandName,
+      continuous: true,
     });
   }
 }

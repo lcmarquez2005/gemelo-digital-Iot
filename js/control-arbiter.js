@@ -91,7 +91,7 @@ export class ControlArbiter {
   /**
    * Recibe una orden proveniente de una fuente; bloquea fuentes inactivas salvo STOP prioritario.
    */
-  async submitFromSource(source, { codigo, nombre = '', durationMs = null } = {}) {
+  async submitFromSource(source, { codigo, nombre = '', durationMs = null, continuous = false } = {}) {
     const code = Number(codigo);
     if (code === 9) {
       this.pendingVoiceProposal = null;
@@ -122,6 +122,7 @@ export class ControlArbiter {
         codigo: code,
         nombre,
         durationMs,
+        continuous,
         origin: SOURCE_ORIGIN_TAGS[source] || source,
       });
     }

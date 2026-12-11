@@ -84,7 +84,7 @@ export class ManualInputController {
         }
         this.activeDpadBtn = btn;
         btn.classList.add('is-active');
-        this.onCommand({ codigo, nombre });
+        this.onCommand({ codigo, nombre, continuous: true });
       });
 
       const releaseBtn = (e) => {
@@ -138,13 +138,26 @@ export class ManualInputController {
       if (mapped) {
         e.preventDefault();
         this.activeKeyCmd = e.code;
-        this.onCommand(mapped);
+        this.onCommand({ ...mapped, continuous: true });
       }
     });
 
     window.addEventListener('keyup', (e) => {
       if (this.activeKeyCmd === e.code && this.isEnabled()) {
         this.activeKeyCmd = null;
+        this.onCommand({ codigo: 9, nombre: 'DETENER' });
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      const hadActive = this.pointerDown || this.activeDpadBtn !== null || this.activeKeyCmd !== null;
+      this.resetJoystick(false);
+      if (this.activeDpadBtn) {
+        this.activeDpadBtn.classList.remove('is-active');
+        this.activeDpadBtn = null;
+      }
+      this.activeKeyCmd = null;
+      if (hadActive && this.isEnabled()) {
         this.onCommand({ codigo: 9, nombre: 'DETENER' });
       }
     });
@@ -207,7 +220,7 @@ export class ManualInputController {
       this.currentCmd = nextCmd;
       this.currentDir = nextDir;
       if (nextCmd !== null) {
-        this.onCommand({ codigo: nextCmd, nombre: nextName });
+        this.onCommand({ codigo: nextCmd, nombre: nextName, continuous: true });
       } else {
         this.onCommand({ codigo: 9, nombre: 'DETENER' });
       }

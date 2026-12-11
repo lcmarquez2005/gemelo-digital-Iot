@@ -170,7 +170,14 @@ export class TwinSyncManager {
    * - En DEMO: anima localmente sin peticiones HTTP de movimiento.
    * - En REAL: valida armado y envía POST REST; NO anima hasta recibir evento WSS válido.
    */
-  async dispatchCommand({ codigo, nombre = '', durationMs = null, origin = 'GEMELO_CONTROL', nowMs = performance.now() }) {
+  async dispatchCommand({
+    codigo,
+    nombre = '',
+    durationMs = null,
+    continuous = false,
+    origin = 'GEMELO_CONTROL',
+    nowMs = performance.now(),
+  }) {
     const numCode = Number(codigo);
     if (!Number.isInteger(numCode) || numCode < 1 || numCode > 12) {
       return { ok: false, reason: `Código inválido: ${codigo}` };
@@ -186,6 +193,7 @@ export class TwinSyncManager {
         codigo: numCode,
         nombre,
         durationMs,
+        continuous,
         source: `DEMO:${origin}`,
         nowMs,
       });

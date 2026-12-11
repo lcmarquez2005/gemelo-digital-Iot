@@ -39,6 +39,15 @@ test('Delta-time se acota tras pausas y movimiento vence al expirar duración si
   const snap = ctrl.step(0.04, 600);
   assert.equal(snap.motion.active, false);
   assert.equal(snap.motion.codigo, 9);
+
+  // Modo continuo (botón/joystick mantenido) no se pausa solo tras > 5s y se detiene con DETENER
+  ctrl.applyCommand({ codigo: 1, continuous: true, nowMs: 1000 });
+  for (let t = 1050; t <= 6000; t += 50) {
+    ctrl.step(0.05, t);
+  }
+  assert.equal(ctrl.motion.active, true);
+  ctrl.applyCommand({ codigo: 9, nowMs: 6050 });
+  assert.equal(ctrl.motion.active, false);
 });
 
 test('Límites angulares y tope contra el suelo (y >= 0) impiden interpenetración', () => {

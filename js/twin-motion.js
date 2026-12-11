@@ -240,7 +240,7 @@ export class TwinMotionController {
    * Aplica un código real del catálogo con duración autorizada acotada.
    * El movimiento se detiene automáticamente al vencer el plazo, alcanzar límites o recibir DETENER (9).
    */
-  applyCommand({ codigo, nombre = '', durationMs = null, source = 'SIM', nowMs = 0 }) {
+  applyCommand({ codigo, nombre = '', durationMs = null, continuous = false, source = 'SIM', nowMs = 0 }) {
     const code = Number(codigo);
     const spec = MOVEMENT_SPEC_TABLE[code];
     if (!spec) {
@@ -270,11 +270,12 @@ export class TwinMotionController {
       return { ok: true, toggled: 'lightOn', value: this.pose.lightOn, codigo: 12, nombre: 'TOGGLE_LIGHT' };
     }
 
-    const rawDur =
-      Number.isFinite(durationMs) && durationMs > 0
-        ? durationMs
-        : spec.defaultDurationMs || this.config.commandDefaultDurationMs;
-    const boundedDurationMs = clamp(rawDur, 100, this.config.commandMaxDurationMs);
+    const hasExplicitDuration = Number.isFinite(durationMs) && durationMs > 0;
+    const isContinuousHold = Boolean(continuous) && !hasExplicitDuration;
+    const rawDur = hasExplicitDuration
+      ? durationMs
+      : spec.defaultDurationMs || this.config.commandDefaultDurationMs;
+    const boundedDurationMs = isContinuousHold ? Infinity : clamp(rawDur, 100, this.config.commandMaxDurationMs);
 
     const next = {
       ...this._createIdleMotion(),
@@ -282,7 +283,7 @@ export class TwinMotionController {
       nombre: nombre || spec.nombre,
       source,
       active: true,
-      activeUntilMs: nowMs + boundedDurationMs,
+      activeUntilMs: isContinuousHold ? Infinity : nowMs + boundedDurationMs,
     };
 
     switch (code) {
