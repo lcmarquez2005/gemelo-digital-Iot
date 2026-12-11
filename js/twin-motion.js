@@ -393,9 +393,10 @@ export class TwinMotionController {
           targetStickVel = -this.config.stickSpeedRadPs;
           targetBucketVel = -this.config.bucketSpeedRadPs * 1.15;
         } else if (this.motion.armCyclePhase === 'down') {
+          // Va cerrando antebrazo y pala desde que viene bajando desde arriba para acortar el recorrido
           targetBoomVel = this.config.boomSpeedRadPs;
-          targetStickVel = this.config.stickSpeedRadPs * 0.45;
-          targetBucketVel = this.config.bucketSpeedRadPs * 0.45;
+          targetStickVel = this.config.stickSpeedRadPs * 1.0;
+          targetBucketVel = this.config.bucketSpeedRadPs * 1.15;
         } else if (this.motion.armCyclePhase === 'curl_bottom') {
           // Recoger completamente antebrazo y pala en el tope inferior antes de subir
           targetBoomVel = 0;
