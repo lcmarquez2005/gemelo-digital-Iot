@@ -83,10 +83,11 @@ export const EXCAVATOR_SPECS = Object.freeze({
 });
 
 export const KINEMATIC_LIMITS = Object.freeze({
-  turretY: { min: -Math.PI, max: Math.PI, initial: 0, wrap: true },
+  // Torreta limitada a ±150° (30° muertos por lado en la parte trasera)
+  turretY: { min: -(150 * Math.PI) / 180, max: (150 * Math.PI) / 180, initial: 0, wrap: false },
   boomX: { min: -1.05, max: 0.22, initial: -0.68 },
   stickX: { min: 0.45, max: 2.05, initial: 1.28 },
-  bucketX: { min: -0.35, max: 1.55, initial: 0.65 },
+  bucketX: { min: -0.35, max: 1.55, initial: 0.55 },
   floorMinYM: 0.002,
 });
 
@@ -207,7 +208,7 @@ export class TwinMotionController {
   setJointAngle(jointName, valueRad) {
     if (!Number.isFinite(valueRad)) return false;
     if (jointName === 'turretY') {
-      this.pose.turretY = normalizeAngleRad(valueRad);
+      this.pose.turretY = clamp(valueRad, KINEMATIC_LIMITS.turretY.min, KINEMATIC_LIMITS.turretY.max);
       return true;
     }
     if (jointName === 'boomX') {
@@ -353,7 +354,7 @@ export class TwinMotionController {
 
     const { vL, vR, turretVel, boomVel, stickVel, bucketVel } = this.motion;
 
-    // 1. Cinemática diferencial de orugas
+    // 1. Cinemática diferencial de orugas (sin limitación de recorrido)
     if (vL !== 0 || vR !== 0) {
       const L = this.config.trackSeparationM;
       const v = (vR + vL) / 2;
@@ -363,17 +364,17 @@ export class TwinMotionController {
       this.pose.x += v * Math.sin(this.pose.heading) * dt;
       this.pose.z += v * Math.cos(this.pose.heading) * dt;
 
-      // Límites suaves de área de prueba (2m x 2m alrededor del origen)
-      this.pose.x = clamp(this.pose.x, -1.0, 1.0);
-      this.pose.z = clamp(this.pose.z, -1.0, 1.0);
-
       this.pose.trackLeftOffset += vL * dt;
       this.pose.trackRightOffset += vR * dt;
     }
 
-    // 2. Torreta (eje vertical Y)
+    // 2. Torreta (eje vertical Y limitada a ±150°)
     if (turretVel !== 0) {
-      this.pose.turretY = normalizeAngleRad(this.pose.turretY + turretVel * dt);
+      this.pose.turretY = clamp(
+        this.pose.turretY + turretVel * dt,
+        KINEMATIC_LIMITS.turretY.min,
+        KINEMATIC_LIMITS.turretY.max,
+      );
     }
 
     // 3. Brazo principal, secundario y cucharón con prevención de colisión contra el suelo

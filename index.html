@@ -39,7 +39,7 @@
           <span id="badgeSource" class="badge text-bg-primary">Fuente: MANUAL</span>
           <span id="badgeApi" class="badge text-bg-secondary">API AWS: Sin comprobar</span>
           <span id="badgeWss" class="badge text-bg-secondary">WSS: Desconectado</span>
-          <span id="badgeRds" class="badge text-bg-secondary">RDS: Sin verificar</span>
+          <span id="badgeRds" class="badge text-bg-danger">RDS: No disponible</span>
         </div>
       </div>
     </header>
@@ -250,8 +250,8 @@
                   </div>
                   <div class="row g-2 small">
                     <div class="col-6">
-                      <label for="sliderTurret" class="form-label mb-0">Torreta (°)</label>
-                      <input id="sliderTurret" type="range" class="form-range" min="-180" max="180" step="1" value="0" />
+                      <label for="sliderTurret" class="form-label mb-0">Torreta (±150°)</label>
+                      <input id="sliderTurret" type="range" class="form-range" min="-150" max="150" step="1" value="0" />
                     </div>
                     <div class="col-6">
                       <label for="sliderBoom" class="form-label mb-0">Brazo principal (°)</label>
@@ -263,7 +263,7 @@
                     </div>
                     <div class="col-6">
                       <label for="sliderBucket" class="form-label mb-0">Cucharón (°)</label>
-                      <input id="sliderBucket" type="range" class="form-range" min="-20" max="88" step="1" value="37" />
+                      <input id="sliderBucket" type="range" class="form-range" min="-20" max="88" step="1" value="32" />
                     </div>
                   </div>
                 </div>

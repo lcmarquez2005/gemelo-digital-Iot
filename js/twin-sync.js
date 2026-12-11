@@ -49,7 +49,7 @@ export class TwinSyncManager {
     this.health = {
       apiAvailable: false,
       wsConnected: false,
-      rdsStatus: 'Sin verificar',
+      rdsStatus: 'No disponible',
     };
 
     this.stopEpoch = 0;
@@ -80,8 +80,14 @@ export class TwinSyncManager {
     }
   }
 
+  _syncRdsStatus() {
+    this.health.rdsStatus =
+      this.health.apiAvailable && this.health.wsConnected ? 'Disponible' : 'No disponible';
+  }
+
   updateHealth(partial = {}) {
     this.health = { ...this.health, ...partial };
+    this._syncRdsStatus();
     this._emitStatus();
   }
 
@@ -418,6 +424,7 @@ export class TwinSyncManager {
 
   handleWsDisconnect(reason = 'Conexión WSS perdida') {
     this.health.wsConnected = false;
+    this._syncRdsStatus();
     this.motion.applyCommand({ codigo: 9, source: 'WSS_DISCONNECT' });
     if (this.mode === 'REAL') {
       this.realArmed = false;
@@ -430,6 +437,7 @@ export class TwinSyncManager {
 
   async handleWsReconnect() {
     this.health.wsConnected = true;
+    this._syncRdsStatus();
     if (this.mode === 'REAL') {
       this.poseLabel = 'Reconectado WSS · Pose desconocida sin telemetría (sin replay)';
       this.poseReliability = 'UNKNOWN_NO_TELEMETRY';

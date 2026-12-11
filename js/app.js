@@ -685,12 +685,7 @@ async function checkAwsHealth() {
   const healthRes = await apiClient.checkHealth();
   const catRes = await apiClient.fetchCatalog(settings.vehicleId);
   const apiOk = Boolean(healthRes.ok || catRes.ok);
-  let rdsStatus = 'Sin verificar';
-  if (catRes.ok && Array.isArray(catRes.data) && catRes.data.length > 0) {
-    // El endpoint /status lee status.json, pero /comandos consulta RDS; indicamos con rigor técnico
-    rdsStatus = 'Sin verificar (catálogo RDS OK)';
-  }
-  syncManager.updateHealth({ apiAvailable: apiOk, rdsStatus });
+  syncManager.updateHealth({ apiAvailable: apiOk });
   ui.log(apiOk ? 'INFO' : 'WARN', apiOk ? 'API AWS EC2 disponible.' : `API AWS no disponible: ${healthRes.error || catRes.error}`);
 }
 

@@ -53,8 +53,31 @@ test('Límites angulares y tope contra el suelo (y >= 0) impiden interpenetraci�
   assert.ok(snap.boomX <= KINEMATIC_LIMITS.boomX.max);
   assert.ok(snap.kinematics.minBucketY >= KINEMATIC_LIMITS.floorMinYM - 0.002);
 
-  // Prueba individual de cada articulación
-  assert.equal(ctrl.setJointAngle('turretY', Math.PI / 2), true);
+  // Prueba individual de cada articulación (torreta limitada a ±150°)
+  const maxTurret = (150 * Math.PI) / 180;
+  assert.equal(ctrl.setJointAngle('turretY', Math.PI), true);
+  assert.ok(Math.abs(ctrl.pose.turretY - maxTurret) < 1e-9);
+  assert.equal(ctrl.setJointAngle('turretY', -Math.PI), true);
+  assert.ok(Math.abs(ctrl.pose.turretY + maxTurret) < 1e-9);
+
+  // Giro continuo por comando tampoco cruza ±150°
+  ctrl.setJointAngle('turretY', 0);
+  ctrl.applyCommand({ codigo: 8, durationMs: 4000, nowMs: 0 });
+  for (let t = 50; t <= 4000; t += 50) {
+    ctrl.step(0.05, t);
+  }
+  assert.ok(Math.abs(ctrl.pose.turretY - maxTurret) < 1e-9);
+
+  // Recorrido de orugas sin limitación de distancia (> 1.0 m)
+  const driveCtrl = new TwinMotionController();
+  for (let round = 0; round < 5; round++) {
+    driveCtrl.applyCommand({ codigo: 1, durationMs: 4000, nowMs: round * 4000 });
+    for (let t = 50; t <= 4000; t += 50) {
+      driveCtrl.step(0.05, round * 4000 + t);
+    }
+  }
+  assert.ok(driveCtrl.pose.z > 1.2, `Orugas deben avanzar sin límite (z=${driveCtrl.pose.z})`);
+
   assert.equal(ctrl.setJointAngle('boomX', -99), true);
   assert.equal(ctrl.pose.boomX, KINEMATIC_LIMITS.boomX.min);
   assert.equal(ctrl.setJointAngle('stickX', 99), true);

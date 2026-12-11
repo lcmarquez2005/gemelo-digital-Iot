@@ -83,6 +83,8 @@ export class TwinUi {
     this.el.badgeWss.className = snap.health.wsConnected ? 'badge text-bg-success' : 'badge text-bg-secondary';
     this.el.badgeWss.textContent = snap.health.wsConnected ? 'WSS: Conectado' : 'WSS: Desconectado';
 
+    const rdsOk = snap.health.rdsStatus === 'Disponible';
+    this.el.badgeRds.className = rdsOk ? 'badge text-bg-success' : 'badge text-bg-danger';
     this.el.badgeRds.textContent = `RDS: ${snap.health.rdsStatus}`;
 
     this.el.badgeLatency.textContent =

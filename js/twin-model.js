@@ -659,37 +659,37 @@ export function buildExcavatorModel() {
     metalness: 0.7,
   });
 
-  // Cucharón metálico (0.026 x 0.022 x 0.020 m) con interior oscuro y 5 dientes
+  // Cucharón metálico (0.026 x 0.022 x 0.020 m) alineado con el brazo y apertura mirando hacia la cabina
   const bucketShell = new THREE.Group();
   const bWidth = EXCAVATOR_SPECS.bucket.widthM; // 0.022
-  const bBack = new THREE.Mesh(new THREE.BoxGeometry(bWidth, 0.014, 0.003), steelMat);
-  bBack.position.set(0, -0.005, 0.002);
-  const bBottom = new THREE.Mesh(new THREE.BoxGeometry(bWidth, 0.003, 0.020), steelMat);
-  bBottom.position.set(0, -0.0115, 0.011);
-  const bTopLip = new THREE.Mesh(new THREE.BoxGeometry(bWidth, 0.0028, 0.012), steelMat);
-  bTopLip.position.set(0, 0.0025, 0.006);
+  const bBack = new THREE.Mesh(new THREE.BoxGeometry(bWidth, 0.013, 0.003), steelMat);
+  bBack.position.set(0, 0.004, 0.002);
+  const bOuterBack = new THREE.Mesh(new THREE.BoxGeometry(bWidth, 0.003, 0.020), steelMat);
+  bOuterBack.position.set(0, 0.0095, 0.011);
+  const bInnerLip = new THREE.Mesh(new THREE.BoxGeometry(bWidth, 0.0028, 0.010), steelMat);
+  bInnerLip.position.set(0, -0.0025, 0.0055);
   const bSideL = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.015, 0.019), steelMat);
-  bSideL.position.set(bWidth / 2 - 0.0011, -0.005, 0.010);
+  bSideL.position.set(bWidth / 2 - 0.0011, 0.0035, 0.010);
   const bSideR = new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.015, 0.019), steelMat);
-  bSideR.position.set(-bWidth / 2 + 0.0011, -0.005, 0.010);
+  bSideR.position.set(-bWidth / 2 + 0.0011, 0.0035, 0.010);
 
-  // Cavidad interior oscura
+  // Cavidad interior oscura abierta hacia la cabina (-Y local)
   const bInterior = new THREE.Mesh(new THREE.BoxGeometry(bWidth - 0.0046, 0.009, 0.014), blackMat);
-  bInterior.position.set(0, -0.0055, 0.010);
+  bInterior.position.set(0, 0.0040, 0.010);
 
-  // Bieleta gris oscuro hacia el pistón
-  const bLinkage = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.009, 0.004), graphiteMat);
-  bLinkage.position.set(0, 0.006, -0.003);
+  // Bieleta gris oscuro hacia el pistón en el lomo exterior (+Y)
+  const bLinkage = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.011, 0.004), graphiteMat);
+  bLinkage.position.set(0, 0.008, -0.003);
 
-  bucketShell.add(bBack, bBottom, bTopLip, bSideL, bSideR, bInterior, bLinkage);
+  bucketShell.add(bBack, bOuterBack, bInnerLip, bSideL, bSideR, bInterior, bLinkage);
 
-  // 5 dientes frontales bien diferenciados
+  // 5 dientes frontales alineados con la espalda exterior del cucharón
   for (let i = 0; i < 5; i++) {
     const xTooth = -0.0085 + i * 0.00425;
     const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.0014, 0.006, 4), steelMat);
     tooth.rotation.x = Math.PI / 2;
     tooth.rotation.y = Math.PI / 4;
-    tooth.position.set(xTooth, -0.0112, 0.0235);
+    tooth.position.set(xTooth, 0.0092, 0.0235);
     tooth.castShadow = true;
     bucketShell.add(tooth);
   }
@@ -703,7 +703,7 @@ export function buildExcavatorModel() {
   bucketPivot.add(bucketShell);
 
   const bucketPistonTargetAnchor = new THREE.Object3D();
-  bucketPistonTargetAnchor.position.set(0, 0.009, -0.004);
+  bucketPistonTargetAnchor.position.set(0, 0.011, -0.004);
   bucketPivot.add(bucketPistonTargetAnchor);
 
   // Anclaje base del pistón de elevación en plataforma (base frontal derecha)
@@ -847,8 +847,8 @@ export function createTwinViewport(containerEl) {
   fillLight.position.set(-0.25, 0.2, -0.2);
   scene.add(fillLight);
 
-  // Suelo y grilla métrica (1 cuadro = 1 cm = 0.01 m)
-  const floorGeo = new THREE.PlaneGeometry(2.4, 2.4);
+  // Suelo y grilla métrica ampliada (sin limitación de recorrido)
+  const floorGeo = new THREE.PlaneGeometry(10, 10);
   const floorMat = new THREE.MeshStandardMaterial({
     color: '#111827',
     roughness: 0.92,
@@ -859,7 +859,7 @@ export function createTwinViewport(containerEl) {
   floor.receiveShadow = true;
   scene.add(floor);
 
-  const grid = new THREE.GridHelper(1.2, 60, '#334155', '#1e293b');
+  const grid = new THREE.GridHelper(10, 250, '#334155', '#1e293b');
   grid.position.y = 0.0002;
   scene.add(grid);
 

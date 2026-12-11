@@ -42,9 +42,14 @@ test('REAL exige habilitación explícita, API y WSS; no anima por HTTP solo sin
 
   sync.setMode('REAL');
   assert.equal(sync.realArmed, false);
+  assert.equal(sync.health.rdsStatus, 'No disponible');
   assert.equal(sync.armReal().ok, false);
 
+  sync.updateHealth({ apiAvailable: true, wsConnected: false });
+  assert.equal(sync.health.rdsStatus, 'No disponible');
+
   sync.updateHealth({ apiAvailable: true, wsConnected: true });
+  assert.equal(sync.health.rdsStatus, 'Disponible');
   assert.equal(sync.armReal().ok, true);
 
   // Enviar comando REST: debe quedar aceptado HTTP, pero SIN animar aún
@@ -150,11 +155,13 @@ test('Pérdida WSS desarma REAL, detiene animación y exige rearme manual; STOP 
 
   sync.handleWsDisconnect('Cierre 1006');
   assert.equal(sync.realArmed, false);
+  assert.equal(sync.health.rdsStatus, 'No disponible');
   assert.equal(motion.motion.active, false);
 
   // Reconexión no re-arma ni reproduce órdenes
   await sync.handleWsReconnect();
   assert.equal(sync.realArmed, false);
+  assert.equal(sync.health.rdsStatus, 'Disponible');
 
   // STOP con API caída detiene local y advierte
   sync.updateHealth({ apiAvailable: false });
