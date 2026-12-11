@@ -40,6 +40,37 @@ test('Delta-time se acota tras pausas y movimiento vence al expirar duración si
   assert.equal(snap.motion.active, false);
   assert.equal(snap.motion.codigo, 9);
 
+  // Al bajar al tope con BAJAR_BRAZO (6) pasa por curl_bottom (recoge stick y bucket por completo) y luego sube abriendo
+  const digCtrl = new TwinMotionController();
+  digCtrl.applyCommand({ codigo: 6, continuous: true, nowMs: 0 });
+  let sawCurlBottom = false;
+  let reachedFullCurl = false;
+  let startedOpeningOnAscent = false;
+
+  for (let t = 50; t <= 6000; t += 50) {
+    digCtrl.step(0.05, t);
+    if (digCtrl.motion.armCyclePhase === 'curl_bottom') {
+      sawCurlBottom = true;
+    }
+    if (
+      digCtrl.pose.stickX >= KINEMATIC_LIMITS.stickX.max - 0.02 &&
+      digCtrl.pose.bucketX >= KINEMATIC_LIMITS.bucketX.max - 0.02
+    ) {
+      reachedFullCurl = true;
+    }
+    if (
+      reachedFullCurl &&
+      digCtrl.motion.armCyclePhase === 'up' &&
+      digCtrl.pose.bucketX < KINEMATIC_LIMITS.bucketX.max - 0.1
+    ) {
+      startedOpeningOnAscent = true;
+      break;
+    }
+  }
+  assert.equal(sawCurlBottom, true, 'Debe entrar a fase curl_bottom al bajar al tope');
+  assert.equal(reachedFullCurl, true, 'Debe recoger completamente stick y bucket en el tope inferior');
+  assert.equal(startedOpeningOnAscent, true, 'Al subir desde ahí debe abrir la pala en el recorrido');
+
   // Modo continuo (botón/joystick mantenido) no se pausa solo tras > 5s y se detiene con DETENER
   ctrl.applyCommand({ codigo: 1, continuous: true, nowMs: 1000 });
   for (let t = 1050; t <= 6000; t += 50) {
@@ -112,4 +143,29 @@ test('Auxiliares (10, 11, 12), DETENER (9) y resetVisualPose funcionan correctam
   ctrl.resetVisualPose();
   assert.equal(ctrl.pose.x, 0);
   assert.equal(ctrl.pose.boomX, KINEMATIC_LIMITS.boomX.initial);
+});
+
+test('Brazo en modo continuo (SUBIR_BRAZO / BAJAR_BRAZO) realiza ciclo fluido infinito sin atascarse ni penetrar el suelo', () => {
+  for (const codigo of [5, 6]) {
+    const ctrl = new TwinMotionController();
+    ctrl.applyCommand({ codigo, continuous: true, nowMs: 0 });
+
+    let minTipY = Infinity;
+    let maxTipY = -Infinity;
+    const phases = new Set();
+
+    for (let t = 50; t <= 6500; t += 50) {
+      const snap = ctrl.step(0.05, t);
+      phases.add(snap.motion.armCyclePhase);
+      minTipY = Math.min(minTipY, snap.kinematics.minBucketY);
+      maxTipY = Math.max(maxTipY, snap.kinematics.bucketTip.y);
+      assert.ok(
+        snap.kinematics.minBucketY >= KINEMATIC_LIMITS.floorMinYM - 0.002,
+        `Código ${codigo} penetró el suelo en t=${t}ms: minBucketY=${snap.kinematics.minBucketY}`,
+      );
+    }
+
+    assert.ok(phases.has('up') && phases.has('down'), `Código ${codigo} debe alternar fases up/down`);
+    assert.ok(maxTipY - minTipY > 0.08, `Código ${codigo} debe recorrer un ciclo amplio (delta=${maxTipY - minTipY})`);
+  }
 });
